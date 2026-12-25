@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نقاء صوت — أداة عزل الصوت البشري وتقليل الموسيقى محليًا</title>
+  <meta name="description" content="أداة ويب عربية تعمل بالكامل داخل المتصفح لتقليل الموسيقى الخلفية وتوضيح الصوت البشري من ملفاتك الصوتية مع تصدير بصيغة WAV." />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "IBM Plex Sans Arabic", "Cairo", "Tajawal", "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, system-ui, sans-serif;
+      background-color: var(--background);
+      color: var(--foreground);
+      line-height: 1.65;
+    }
+
+    .tint-primary {
+      background-color: color-mix(in srgb, var(--primary) 13%, transparent);
+      color: var(--primary);
+    }
+
+    .tint-success {
+      background-color: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+    }
+
+    .tint-warning {
+      background-color: color-mix(in srgb, var(--warning) 15%, transparent);
+      color: var(--warning);
+    }
+
+    .tint-muted {
+      background-color: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      color: var(--muted-foreground);
+    }
+
+    .dropzone-active {
+      border-color: var(--primary) !important;
+      background-color: color-mix(in srgb, var(--primary) 8%, var(--card)) !important;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-full">
+
+  <!-- Header -->
+  <header class="border-b border-[var(--border)] bg-[var(--background)]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12h2M6 8v8M10 4v16M14 7v10M18 10v4M22 12h-2" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <span class="block font-bold text-base text-[var(--foreground)]">نقاء صوت</span>
+          <span class="hidden sm:block text-xs text-[var(--muted-foreground)]">معالجة صوتية محلية داخل المتصفح</span>
+        </div>
+      </div>
+
+      <span class="text-xs px-3 py-1 rounded-full tint-success font-medium">
+        خصوصية كاملة — لا يُرفع ملفك لأي خادم
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-6">
+
+    <!-- Intro -->
+    <section class="space-y-2 pb-4 border-b border-[var(--border)]">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--foreground)]">
+        تقليل الموسيقى وعزل الصوت البشري من ملفاتك
+      </h1>
+      <p class="text-sm text-[var(--muted-foreground)] max-w-2xl leading-relaxed">
+        ارفع ملف صوت أو فيديو من جهازك (مثل MP3 أو WAV أو M4A أو MP4) للتحكم في خفض الموسيقى الخلفية وتوضيح الصوت البشري باستخدام معالجة <strong>Mid/Side</strong> وفلاتر الترددات الحية، ثم صدّر النتيجة مباشرة بصيغة WAV.
+      </p>
+    </section>
+
+    <!-- Upload & Demo Zone -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <label
+        id="dropzone"
+        for="file-input"
+        class="md:col-span-2 p-6 sm:p-7 rounded-2xl border-2 border-dashed border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition-colors cursor-pointer flex flex-col items-center justify-center text-center gap-2.5"
+      >
+        <input id="file-input" type="file" accept="audio/*,video/*" class="sr-only" />
+        <div class="w-11 h-11 rounded-2xl tint-primary flex items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" x2="12" y1="3" y2="15" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-[var(--foreground)]">اضغط لاختيار ملف صوتي أو فيديو، أو اسحبه وأفلته هنا</p>
+          <p id="file-info" class="text-xs text-[var(--muted-foreground)] mt-1">يدعم MP3, WAV, OGG, M4A, MP4 (يتم التحليل محليًا بالكامل)</p>
+        </div>
+      </label>
+
+      <div class="p-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] flex flex-col justify-between gap-4">
+        <div class="space-y-1.5">
+          <h2 class="text-sm font-bold text-[var(--foreground)]">تجربة فورية</h2>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            ولّد مقطعًا تجريبيًا يحتوي على نغمة صوت وسطى مع موسيقى ستيريو جانبية لتجربة تأثير العزل فورًا.
+          </p>
+        </div>
+        <button id="demo-btn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-medium text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+          تشغيل عينة تجريبية
+        </button>
+      </div>
+    </section>
+
+    <!-- Studio Panel -->
+    <section id="studio-panel" class="space-y-5">
+      <!-- Waveform & Transport -->
+      <div class="p-5 sm:p-6 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="play-btn" type="button" disabled class="h-10 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium disabled:opacity-40 hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed">
+              <svg id="play-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+              <span id="play-label">تشغيل</span>
+            </button>
+            <button id="stop-btn" type="button" disabled class="h-10 px-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] disabled:opacity-40 hover:border-[var(--primary)] transition-colors cursor-pointer disabled:cursor-not-allowed">
+              إيقاف
+            </button>
+          </div>
+
+          <!-- A/B Compare Toggle -->
+          <div class="flex items-center p-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-medium" role="group" aria-label="مقارنة قبل وبعد">
+            <button id="mode-processed" type="button" data-listen="processed" class="px-3 py-1.5 rounded-lg tint-primary cursor-pointer transition-colors">
+              بعد المعالجة
+            </button>
+            <button id="mode-original" type="button" data-listen="original" class="px-3 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition-colors">
+              الصوت الأصلي
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas Visualizer -->
+        <div class="space-y-2">
+          <div class="relative rounded-xl bg-[var(--background)] border border-[var(--border)] overflow-hidden h-36">
+            <canvas id="wave-canvas" class="w-full h-full block"></canvas>
+            <div id="wave-empty" class="absolute inset-0 flex items-center justify-center text-xs text-[var(--muted-foreground)] pointer-events-none">
+              ارفع ملفًا أو شغّل العينة التجريبية لعرض الموجة الصوتية
+            </div>
+          </div>
+
+          <!-- Seek Bar -->
+          <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)] tabular-nums">
+            <span id="time-current" class="w-10 text-right">00:00</span>
+            <input id="seek-slider" type="range" min="0" max="100" value="0" step="0.1" disabled class="flex-1 cursor-pointer disabled:cursor-not-allowed" aria-label="موضع التشغيل" />
+            <span id="time-total" class="w-10 text-left">00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Processing Controls -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 p-5 sm:p-6 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 class="text-base font-bold text-[var(--foreground)]">إعدادات عزل الصوت وتقليل الموسيقى</h2>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-preset="voice" class="preset-btn text-xs px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">
+                عزل كلام / صوت بشري
+              </button>
+              <button type="button" data-preset="podcast" class="preset-btn text-xs px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">
+                تصفية بودكاست
+              </button>
+              <button type="button" data-preset="strong" class="preset-btn text-xs px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">
+                تقليل قوي للموسيقى
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <!-- Stereo Side Attenuation -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-music-cut" class="font-medium text-[var(--foreground)]">خفض الموسيقى الجانبية (Side Cut)</label>
+                <span id="val-music-cut" class="font-mono tabular-nums text-[var(--primary)]">80%</span>
+              </div>
+              <input id="ctrl-music-cut" type="range" min="0" max="100" value="80" class="w-full cursor-pointer" />
+              <p class="text-xs text-[var(--muted-foreground)]">يزيل الأصوات الموزعة يمينًا ويسارًا ويحافظ على الصوت في المنتصف.</p>
+            </div>
+
+            <!-- High-Pass Filter -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-highpass" class="font-medium text-[var(--foreground)]">قطع الترددات المنخفضة (البيس/الطبول)</label>
+                <span id="val-highpass" class="font-mono tabular-nums text-[var(--primary)]">140 Hz</span>
+              </div>
+              <input id="ctrl-highpass" type="range" min="20" max="400" value="140" step="5" class="w-full cursor-pointer" />
+              <p class="text-xs text-[var(--muted-foreground)]">يخفف صوت الطبل والجهير العميق أسفل طبقة صوت الإنسان.</p>
+            </div>
+
+            <!-- Low-Pass Filter -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-lowpass" class="font-medium text-[var(--foreground)]">قطع الترددات العالية (الصنوج/الصفير)</label>
+                <span id="val-lowpass" class="font-mono tabular-nums text-[var(--primary)]">7500 Hz</span>
+              </div>
+              <input id="ctrl-lowpass" type="range" min="2500" max="18000" value="7500" step="100" class="w-full cursor-pointer" />
+              <p class="text-xs text-[var(--muted-foreground)]">يقلل الآلات الحادة والضجيج العالي مع إبقاء وضوح الحروف.</p>
+            </div>
+
+            <!-- Vocal Boost -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-vocal-boost" class="font-medium text-[var(--foreground)]">تعزيز وضوح الصوت البشري (2.2 kHz)</label>
+                <span id="val-vocal-boost" class="font-mono tabular-nums text-[var(--primary)]">+4 dB</span>
+              </div>
+              <input id="ctrl-vocal-boost" type="range" min="0" max="12" value="4" step="0.5" class="w-full cursor-pointer" />
+              <p class="text-xs text-[var(--muted-foreground)]">يبرز منطقة ترددات الكلام والغناء لإسماع أوضح.</p>
+            </div>
+          </div>
+
+          <!-- Output Gain -->
+          <div class="pt-3 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center gap-3">
+            <label for="ctrl-gain" class="text-xs font-medium text-[var(--foreground)] shrink-0">مستوى الصوت النهائي:</label>
+            <input id="ctrl-gain" type="range" min="50" max="200" value="110" class="flex-1 cursor-pointer" />
+            <span id="val-gain" class="text-xs font-mono tabular-nums text-[var(--foreground)] w-12 text-left">110%</span>
+          </div>
+        </div>
+
+        <!-- Export Card -->
+        <div class="p-5 sm:p-6 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <h2 class="text-base font-bold text-[var(--foreground)]">تصدير الملف المعالَج</h2>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              تُطبّق نفس الإعدادات الحالية عبر محرك <code class="px-1 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">OfflineAudioContext</code> ويُحفظ الناتج مباشرة بصيغة WAV عالية الجودة.
+            </p>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1 text-xs">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">الحالة</span>
+                <span id="status-text" class="font-medium text-[var(--foreground)]">في انتظار ملف</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">قنوات الصوت</span>
+                <span id="meta-channels" class="font-medium text-[var(--foreground)] tabular-nums">—</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">معدل العيّنة</span>
+                <span id="meta-rate" class="font-medium text-[var(--foreground)] tabular-nums">—</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            id="export-btn"
+            type="button"
+            disabled
+            class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium disabled:opacity-40 hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+            <span id="export-label">تنزيل بصيغة WAV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Honest Technical Note -->
+      <section class="p-4 sm:p-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+        <div class="flex items-center gap-2 font-semibold text-[var(--foreground)] text-sm">
+          <svg class="w-4 h-4 text-[var(--warning)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" />
+          </svg>
+          <span>ملاحظة تقنية حول دقة العزل</span>
+        </div>
+        <p>
+          تعتمد هذه الصفحة على معالجة إشارة فورية داخل المتصفح (<strong class="text-[var(--foreground)]">Mid/Side + EQ</strong>)، وهي فعّالة جدًا في تقليل الموسيقى الستيريو والطبول وتوضيح الكلام دون إرسال ملفاتك إلى الإنترنت. أما لإزالة الموسيقى المعقدة بنسبة قريبة من الاستوديو من تسجيلات أحادية القناة (Mono)، فتحتاج إلى خادم خلفي يشغّل نموذج ذكاء اصطناعي متخصص في فصل المصادر الصوتية مثل <strong>Demucs</strong> على ملفاتك الخاصة.
+        </p>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -------------------- State -------------------- */
+      let audioCtx = null;
+      let audioBuffer = null;
+      let processedBufferPreview = null; // cached peaks for waveform
+      let sourceNode = null;
+      let analyserNode = null;
+      let isPlaying = false;
+      let startTime = 0;
+      let pausedAt = 0;
+      let listenMode = "processed"; // processed | original
+      let rafId = null;
+      let loadedFileName = "audio-clean";
+
+      // Live DSP nodes
+      let splitter = null;
+      let merger = null;
+      let gainLL = null, gainRL = null, gainLR = null, gainRR = null;
+      let hpFilter = null, lpFilter = null, voiceEQ = null;
+      let processedGain = null, originalGain = null, masterGain = null;
+
+      /* -------------------- Elements -------------------- */
+      const fileInput = document.getElementById("file-input");
+      const dropzone = document.getElementById("dropzone");
+      const fileInfo = document.getElementById("file-info");
+      const demoBtn = document.getElementById("demo-btn");
+      const playBtn = document.getElementById("play-btn");
+      const playLabel = document.getElementById("play-label");
+      const playIcon = document.getElementById("play-icon");
+      const stopBtn = document.getElementById("stop-btn");
+      const exportBtn = document.getElementById("export-btn");
+      const exportLabel = document.getElementById("export-label");
+      const seekSlider = document.getElementById("seek-slider");
+      const timeCurrent = document.getElementById("time-current");
+      const timeTotal = document.getElementById("time-total");
+      const waveCanvas = document.getElementById("wave-canvas");
+      const waveEmpty = document.getElementById("wave-empty");
+      const statusText = document.getElementById("status-text");
+      const metaChannels = document.getElementById("meta-channels");
+      const metaRate = document.getElementById("meta-rate");
+
+      const ctrlMusicCut = document.getElementById("ctrl-music-cut");
+      const ctrlHighpass = document.getElementById("ctrl-highpass");
+      const ctrlLowpass = document.getElementById("ctrl-lowpass");
+      const ctrlVocalBoost = document.getElementById("ctrl-vocal-boost");
+      const ctrlGain = document.getElementById("ctrl-gain");
+
+      const valMusicCut = document.getElementById("val-music-cut");
+      const valHighpass = document.getElementById("val-highpass");
+      const valLowpass = document.getElementById("val-lowpass");
+      const valVocalBoost = document.getElementById("val-vocal-boost");
+      const valGain = document.getElementById("val-gain");
+
+      const modeProcessed = document.getElementById("mode-processed");
+      const modeOriginal = document.getElementById("mode-original");
+
+      /* -------------------- Helpers -------------------- */
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function formatTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return "00:00";
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      function getParams() {
+        return {
+          musicCut: Number(ctrlMusicCut.value) / 100, // 0..1
+          highpass: Number(ctrlHighpass.value),
+          lowpass: Number(ctrlLowpass.value),
+          vocalBoost: Number(ctrlVocalBoost.value),
+          gain: Number(ctrlGain.value) / 100
+        };
+      }
+
+      function updateReadouts() {
+        valMusicCut.textContent = `${ctrlMusicCut.value}%`;
+        valHighpass.textContent = `${ctrlHighpass.value} Hz`;
+        valLowpass.textContent = `${ctrlLowpass.value} Hz`;
+        valVocalBoost.textContent = `+${ctrlVocalBoost.value} dB`;
+        valGain.textContent = `${ctrlGain.value}%`;
+        applyLiveParams();
+      }
+
+      /* -------------------- Mid/Side Matrix Math --------------------
+         mid  = (L + R) * 0.5
+         side = (L - R) * 0.5
+         sideGain = 1 - musicCut
+         outL = mid + side * sideGain = L * (1 - 0.5 * cut) + R * (0.5 * cut)
+         outR = mid - side * sideGain = L * (0.5 * cut)     + R * (1 - 0.5 * cut)
+      */
+      function applyLiveParams() {
+        if (!audioCtx || !gainLL) return;
+        const p = getParams();
+        const t = audioCtx.currentTime;
+        const a = 1 - 0.5 * p.musicCut;
+        const b = 0.5 * p.musicCut;
+
+        gainLL.gain.setTargetAtTime(a, t, 0.02);
+        gainRL.gain.setTargetAtTime(b, t, 0.02);
+        gainLR.gain.setTargetAtTime(b, t, 0.02);
+        gainRR.gain.setTargetAtTime(a, t, 0.02);
+
+        hpFilter.frequency.setTargetAtTime(p.highpass, t, 0.02);
+        lpFilter.frequency.setTargetAtTime(p.lowpass, t, 0.02);
+        voiceEQ.gain.setTargetAtTime(p.vocalBoost, t, 0.02);
+
+        processedGain.gain.setTargetAtTime(listenMode === "processed" ? p.gain : 0, t, 0.02);
+        originalGain.gain.setTargetAtTime(listenMode === "original" ? 1 : 0, t, 0.02);
+      }
+
+      function computePeaks(buffer, bins) {
+        const len = buffer.length;
+        const block = Math.max(1, Math.floor(len / bins));
+        const ch0 = buffer.getChannelData(0);
+        const ch1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : ch0;
+        const peaks = new Float32Array(bins);
+        for (let i = 0; i < bins; i++) {
+          let max = 0;
+          const start = i * block;
+          const end = Math.min(len, start + block);
+          const step = Math.max(1, Math.floor((end - start) / 128));
+          for (let j = start; j < end; j += step) {
+            const v = Math.max(Math.abs(ch0[j]), Math.abs(ch1[j]));
+            if (v > max) max = v;
+          }
+          peaks[i] = max;
+        }
+        return peaks;
+      }
+
+      /* -------------------- Canvas Drawing -------------------- */
+      function getThemeColor(token, fallback) {
+        const v = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+        return v || fallback;
+      }
+
+      function drawWaveform() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = waveCanvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+        if (waveCanvas.width !== targetW || waveCanvas.height !== targetH) {
+          waveCanvas.width = targetW;
+          waveCanvas.height = targetH;
+        }
+
+        const ctx = waveCanvas.getContext("2d");
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, rect.width, rect.height);
+
+        if (!audioBuffer || !processedBufferPreview) {
+          ctx.restore();
+          return;
+        }
+
+        const primary = getThemeColor("--primary", "#2563eb");
+        const muted = getThemeColor("--muted-foreground", "#6b7280");
+        const border = getThemeColor("--border", "#d1d5db");
+
+        const midY = rect.height / 2;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, midY);
+        ctx.lineTo(rect.width, midY);
+        ctx.stroke();
+
+        const currentPos = isPlaying
+          ? Math.min(audioBuffer.duration, pausedAt + (audioCtx.currentTime - startTime))
+          : pausedAt;
+        const progress = audioBuffer.duration > 0 ? currentPos / audioBuffer.duration : 0;
+
+        const bars = processedBufferPreview.length;
+        const gap = rect.width / bars;
+        const barW = Math.max(1.5, gap * 0.62);
+
+        for (let i = 0; i < bars; i++) {
+          const x = i * gap;
+          const amp = processedBufferPreview[i] * (rect.height * 0.43);
+          const h = Math.max(2, amp * 2);
+          ctx.fillStyle = i / bars <= progress ? primary : muted;
+          ctx.globalAlpha = i / bars <= progress ? 0.95 : 0.32;
+          ctx.fillRect(x, midY - h / 2, barW, h);
+        }
+
+        ctx.globalAlpha = 1;
+        const cursorX = progress * rect.width;
+        ctx.strokeStyle = primary;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cursorX, 6);
+        ctx.lineTo(cursorX, rect.height - 6);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function tick() {
+        if (!isPlaying || !audioBuffer) return;
+        const elapsed = pausedAt + (audioCtx.currentTime - startTime);
+        if (elapsed >= audioBuffer.duration) {
+          stopPlayback();
+          return;
+        }
+        timeCurrent.textContent = formatTime(elapsed);
+        seekSlider.value = ((elapsed / audioBuffer.duration) * 100).toFixed(2);
+        drawWaveform();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      /* -------------------- Audio Graph -------------------- */
+      function teardownSource() {
+        if (sourceNode) {
+          try {
+            sourceNode.onended = null;
+            sourceNode.stop();
+          } catch (e) {}
+          try {
+            sourceNode.disconnect();
+          } catch (e) {}
+          sourceNode = null;
+        }
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function startPlayback(offsetSec) {
+        if (!audioBuffer) return;
+        const ctx = ensureAudioCtx();
+        teardownSource();
+
+        sourceNode = ctx.createBufferSource();
+        sourceNode.buffer = audioBuffer;
+
+        // Dry path
+        originalGain = ctx.createGain();
+        sourceNode.connect(originalGain);
+
+        // Wet path: Mid/Side Matrix -> HP -> LP -> Presence EQ -> Gain
+        splitter = ctx.createChannelSplitter(2);
+        merger = ctx.createChannelMerger(2);
+        gainLL = ctx.createGain();
+        gainRL = ctx.createGain();
+        gainLR = ctx.createGain();
+        gainRR = ctx.createGain();
+
+        sourceNode.connect(splitter);
+        const rightIdx = audioBuffer.numberOfChannels > 1 ? 1 : 0;
+
+        splitter.connect(gainLL, 0);
+        splitter.connect(gainRL, rightIdx);
+        gainLL.connect(merger, 0, 0);
+        gainRL.connect(merger, 0, 0);
+
+        splitter.connect(gainLR, 0);
+        splitter.connect(gainRR, rightIdx);
+        gainLR.connect(merger, 0, 1);
+        gainRR.connect(merger, 0, 1);
+
+        hpFilter = ctx.createBiquadFilter();
+        hpFilter.type = "highpass";
+        hpFilter.Q.value = 0.707;
+
+        lpFilter = ctx.createBiquadFilter();
+        lpFilter.type = "lowpass";
+        lpFilter.Q.value = 0.707;
+
+        voiceEQ = ctx.createBiquadFilter();
+        voiceEQ.type = "peaking";
+        voiceEQ.frequency.value = 2200;
+        voiceEQ.Q.value = 1.0;
+
+        processedGain = ctx.createGain();
+        masterGain = ctx.createGain();
+        analyserNode = ctx.createAnalyser();
+
+        merger.connect(hpFilter);
+        hpFilter.connect(lpFilter);
+        lpFilter.connect(voiceEQ);
+        voiceEQ.connect(processedGain);
+
+        processedGain.connect(masterGain);
+        originalGain.connect(masterGain);
+        masterGain.connect(ctx.destination);
+
+        applyLiveParams();
+
+        const clamped = Math.max(0, Math.min(offsetSec, audioBuffer.duration - 0.01));
+        pausedAt = clamped;
+        startTime = ctx.currentTime;
+        isPlaying = true;
+        sourceNode.start(0, clamped);
+        sourceNode.onended = () => {
+          if (isPlaying) {
+            stopPlayback();
+          }
+        };
+
+        playLabel.textContent = "إيقاف مؤقت";
+        playIcon.innerHTML = `<rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" />`;
+        statusText.textContent = listenMode === "processed" ? "تشغيل (بعد المعالجة)" : "تشغيل (الصوت الأصلي)";
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function pausePlayback() {
+        if (!isPlaying) return;
+        pausedAt = Math.min(audioBuffer.duration, pausedAt + (audioCtx.currentTime - startTime));
+        isPlaying = false;
+        teardownSource();
+        playLabel.textContent = "متابعة";
+        playIcon.innerHTML = `<polygon points="6 4 20 12 6 20 6 4" />`;
+        statusText.textContent = "متوقف مؤقتًا";
+        drawWaveform();
+      }
+
+      function stopPlayback() {
+        isPlaying = false;
+        pausedAt = 0;
+        teardownSource();
+        timeCurrent.textContent = "00:00";
+        seekSlider.value = "0";
+        playLabel.textContent = "تشغيل";
+        playIcon.innerHTML = `<polygon points="6 4 20 12 6 20 6 4" />`;
+        if (audioBuffer) statusText.textContent = "جاهز للتشغيل والتصدير";
+        drawWaveform();
+      }
+
+      /* -------------------- Load Audio Buffer -------------------- */
+      function setLoadedBuffer(buf, name) {
+        stopPlayback();
+        audioBuffer = buf;
+        loadedFileName = name.replace(/\.[^.]+$/, "") || "audio-clean";
+        processedBufferPreview = computePeaks(buf, 110);
+
+        waveEmpty.classList.add("hidden");
+        playBtn.disabled = false;
+        stopBtn.disabled = false;
+        exportBtn.disabled = false;
+        seekSlider.disabled = false;
+
+        timeTotal.textContent = formatTime(buf.duration);
+        timeCurrent.textContent = "00:00";
+        metaChannels.textContent = buf.numberOfChannels > 1 ? "ستيريو (2)" : "أحادي (1)";
+        metaRate.textContent = `${buf.sampleRate.toLocaleString("en-US")} Hz`;
+        statusText.textContent = "جاهز للتشغيل والتصدير";
+        fileInfo.textContent = `تم تحميل: ${name} (${formatTime(buf.duration)})`;
+
+        drawWaveform();
+      }
+
+      async function handleFile(file) {
+        if (!file) return;
+        statusText.textContent = "جاري فك ترميز الملف...";
+        fileInfo.textContent = `جاري قراءة ${file.name}...`;
+        try {
+          const ctx = ensureAudioCtx();
+          const arrayBuf = await file.arrayBuffer();
+          const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+          setLoadedBuffer(decoded, file.name);
+        } catch (err) {
+          statusText.textContent = "تعذّر قراءة الملف";
+          fileInfo.textContent = "تأكد من اختيار ملف صوت أو فيديو مدعوم من المتصفح.";
+        }
+      }
+
+      /* -------------------- Demo Audio Generator -------------------- */
+      function generateDemoAudio() {
+        const ctx = ensureAudioCtx();
+        const sampleRate = ctx.sampleRate;
+        const duration = 6.0;
+        const length = Math.floor(sampleRate * duration);
+        const buf = ctx.createBuffer(2, length, sampleRate);
+        const left = buf.getChannelData(0);
+        const right = buf.getChannelData(1);
+
+        for (let i = 0; i < length; i++) {
+          const t = i / sampleRate;
+          // Simulated centered vocal-range melody (mono center)
+          const syllable = Math.max(0, Math.sin(2 * Math.PI * 2.2 * t));
+          const pitch = 210 + 45 * Math.sin(2 * Math.PI * 0.65 * t) + 12 * Math.sin(2 * Math.PI * 5 * t);
+          const voice =
+            syllable *
+            (0.28 * Math.sin(2 * Math.PI * pitch * t) +
+              0.14 * Math.sin(2 * Math.PI * pitch * 2 * t) +
+              0.07 * Math.sin(2 * Math.PI * pitch * 3 * t));
+
+          // Simulated stereo-panned background music + low bass pulse
+          const bass = 0.22 * Math.sin(2 * Math.PI * 75 * t) * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2 * t));
+          const chordL = 0.16 * Math.sin(2 * Math.PI * 330 * t) + 0.12 * Math.sin(2 * Math.PI * 495 * t);
+          const chordR = -0.16 * Math.sin(2 * Math.PI * 330 * t) + 0.12 * Math.sin(2 * Math.PI * 660 * t);
+          const hihat = (Math.random() * 2 - 1) * 0.08 * Math.pow(Math.max(0, Math.sin(2 * Math.PI * 4 * t)), 8);
+
+          left[i] = Math.max(-0.98, Math.min(0.98, voice + bass + chordL + hihat));
+          right[i] = Math.max(-0.98, Math.min(0.98, voice + bass + chordR - hihat));
+        }
+
+        setLoadedBuffer(buf, "عينة-تجريبية-صوت-مع-موسيقى.wav");
+        startPlayback(0);
+      }
+
+      /* -------------------- Offline Export to WAV -------------------- */
+      function encodeWav(buffer) {
+        const numCh = buffer.numberOfChannels;
+        const sampleRate = buffer.sampleRate;
+        const numFrames = buffer.length;
+        const bytesPerSample = 2;
+        const blockAlign = numCh * bytesPerSample;
+        const dataSize = numFrames * blockAlign;
+        const out = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(out);
+
+        function writeStr(offset, s) {
+          for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+        }
+
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, numCh, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, dataSize, true);
+
+        const channels = [];
+        for (let c = 0; c < numCh; c++) channels.push(buffer.getChannelData(c));
+
+        let offset = 44;
+        for (let i = 0; i < numFrames; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const s = Math.max(-1, Math.min(1, channels[c][i]));
+            view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+            offset += 2;
+          }
+        }
+        return new Blob([out], { type: "audio/wav" });
+      }
+
+      async function exportProcessedWav() {
+        if (!audioBuffer) return;
+        exportBtn.disabled = true;
+        exportLabel.textContent = "جاري المعالجة والتصدير...";
+        statusText.textContent = "جاري بناء ملف WAV";
+
+        try {
+          const p = getParams();
+          const off = new OfflineAudioContext(2, audioBuffer.length, audioBuffer.sampleRate);
+          const src = off.createBufferSource();
+          src.buffer = audioBuffer;
+
+          const sp = off.createChannelSplitter(2);
+          const mg = off.createChannelMerger(2);
+          const gLL = off.createGain();
+          const gRL = off.createGain();
+          const gLR = off.createGain();
+          const gRR = off.createGain();
+
+          const a = 1 - 0.5 * p.musicCut;
+          const b = 0.5 * p.musicCut;
+          gLL.gain.value = a;
+          gRL.gain.value = b;
+          gLR.gain.value = b;
+          gRR.gain.value = a;
+
+          const rightIdx = audioBuffer.numberOfChannels > 1 ? 1 : 0;
+          src.connect(sp);
+          sp.connect(gLL, 0);
+          sp.connect(gRL, rightIdx);
+          gLL.connect(mg, 0, 0);
+          gRL.connect(mg, 0, 0);
+          sp.connect(gLR, 0);
+          sp.connect(gRR, rightIdx);
+          gLR.connect(mg, 0, 1);
+          gRR.connect(mg, 0, 1);
+
+          const hp = off.createBiquadFilter();
+          hp.type = "highpass";
+          hp.frequency.value = p.highpass;
+          hp.Q.value = 0.707;
+
+          const lp = off.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = p.lowpass;
+          lp.Q.value = 0.707;
+
+          const eq = off.createBiquadFilter();
+          eq.type = "peaking";
+          eq.frequency.value = 2200;
+          eq.Q.value = 1.0;
+          eq.gain.value = p.vocalBoost;
+
+          const gOut = off.createGain();
+          gOut.gain.value = p.gain;
+
+          mg.connect(hp);
+          hp.connect(lp);
+          lp.connect(eq);
+          eq.connect(gOut);
+          gOut.connect(off.destination);
+
+          src.start(0);
+          const rendered = await off.startRendering();
+          const blob = encodeWav(rendered);
+          const url = URL.createObjectURL(blob);
+
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `${loadedFileName}-vocal-clean.wav`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+          statusText.textContent = "تم تنزيل الملف بنجاح";
+        } catch (err) {
+          statusText.textContent = "حدث خطأ أثناء التصدير";
+        } finally {
+          exportBtn.disabled = false;
+          exportLabel.textContent = "تنزيل بصيغة WAV";
+        }
+      }
+
+      /* -------------------- Events -------------------- */
+      fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+      ["dragenter", "dragover"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.add("dropzone-active");
+        });
+      });
+      ["dragleave", "drop"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("dropzone-active");
+        });
+      });
+      dropzone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleFile(file);
+      });
+
+      demoBtn.addEventListener("click", generateDemoAudio);
+
+      playBtn.addEventListener("click", () => {
+        if (!audioBuffer) return;
+        if (isPlaying) pausePlayback();
+        else startPlayback(pausedAt);
+      });
+
+      stopBtn.addEventListener("click", stopPlayback);
+
+      seekSlider.addEventListener("input", () => {
+        if (!audioBuffer) return;
+        const targetSec = (Number(seekSlider.value) / 100) * audioBuffer.duration;
+        timeCurrent.textContent = formatTime(targetSec);
+        if (isPlaying) startPlayback(targetSec);
+        else {
+          pausedAt = targetSec;
+          drawWaveform();
+        }
+      });
+
+      function setListenMode(mode) {
+        listenMode = mode;
+        const isProc = mode === "processed";
+        modeProcessed.classList.toggle("tint-primary", isProc);
+        modeProcessed.classList.toggle("text-[var(--muted-foreground)]", !isProc);
+        modeOriginal.classList.toggle("tint-primary", !isProc);
+        modeOriginal.classList.toggle("text-[var(--muted-foreground)]", isProc);
+        applyLiveParams();
+        if (isPlaying) {
+          statusText.textContent = isProc ? "تشغيل (بعد المعالجة)" : "تشغيل (الصوت الأصلي)";
+        }
+      }
+
+      modeProcessed.addEventListener("click", () => setListenMode("processed"));
+      modeOriginal.addEventListener("click", () => setListenMode("original"));
+
+      [ctrlMusicCut, ctrlHighpass, ctrlLowpass, ctrlVocalBoost, ctrlGain].forEach((el) => {
+        el.addEventListener("input", updateReadouts);
+      });
+
+      const PRESETS = {
+        voice: { musicCut: 80, highpass: 140, lowpass: 7500, vocalBoost: 4, gain: 110 },
+        podcast: { musicCut: 55, highpass: 95, lowpass: 10500, vocalBoost: 3, gain: 105 },
+        strong: { musicCut: 100, highpass: 210, lowpass: 5200, vocalBoost: 6, gain: 125 }
+      };
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          ctrlMusicCut.value = p.musicCut;
+          ctrlHighpass.value = p.highpass;
+          ctrlLowpass.value = p.lowpass;
+          ctrlVocalBoost.value = p.vocalBoost;
+          ctrlGain.value = p.gain;
+          updateReadouts();
+        });
+      });
+
+      exportBtn.addEventListener("click", exportProcessedWav);
+
+      window.addEventListener("resize", drawWaveform);
+      window.addEventListener("themechange", drawWaveform);
+
+      updateReadouts();
+    })();
+  </script>
+</body>
+</html>
